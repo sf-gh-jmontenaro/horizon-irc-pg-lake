@@ -8,11 +8,15 @@ ALTER SYSTEM SET pg_lake_iceberg.rest_catalog_client_secret = :'pat';
 ALTER SYSTEM SET pg_lake_iceberg.rest_catalog_scope = 'session:role:IRC_DEMO_CONSUMER';
 ALTER SYSTEM SET pg_lake_iceberg.rest_catalog_enable_vended_credentials = on;
 SELECT pg_reload_conf();
+-- The reload is asynchronous; a new connection is guaranteed to see the new settings.
+SELECT pg_sleep(1);
+\connect
 
 -- Mirror the Snowflake schema; lowercase names resolve to Snowflake's uppercase identifiers.
 CREATE SCHEMA IF NOT EXISTS market_data;
 
-DROP TABLE IF EXISTS market_data.securities, market_data.daily_prices, market_data.corporate_actions;
+-- CASCADE: also drops local objects built on a previous run (e.g. public.latest_prices).
+DROP TABLE IF EXISTS market_data.securities, market_data.daily_prices, market_data.corporate_actions CASCADE;
 
 CREATE TABLE market_data.securities () USING iceberg
   WITH (catalog = 'rest', read_only = true, catalog_name = 'IRC_DEMO_DB',

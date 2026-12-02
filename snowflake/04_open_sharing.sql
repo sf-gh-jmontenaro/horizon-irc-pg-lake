@@ -8,6 +8,7 @@ USE ROLE ACCOUNTADMIN;
 CREATE EXTERNAL CONSUMER IF NOT EXISTS IRC_DEMO_EXT_CONSUMER;
 
 -- Share: only Snowflake-managed Iceberg tables are visible to external consumers.
+-- Shares have no future grants: re-run this after 01_setup.sql re-creates the tables.
 CREATE SHARE IF NOT EXISTS IRC_DEMO_SHARE;
 GRANT USAGE ON DATABASE IRC_DEMO_DB TO SHARE IRC_DEMO_SHARE;
 GRANT USAGE ON SCHEMA IRC_DEMO_DB.MARKET_DATA TO SHARE IRC_DEMO_SHARE;
@@ -32,6 +33,8 @@ $$;
 DESC LISTING IRC_DEMO_LISTING;
 
 -- PAT secret is returned once; scripts/create_open_sharing.sh writes it to .env.
+-- On re-runs, that script first revokes the existing token so a fresh secret is returned
+-- (REMOVE PAT IF EXISTS is documented but not yet accepted for external consumers).
 ALTER EXTERNAL CONSUMER IRC_DEMO_EXT_CONSUMER ADD PAT IRC_DEMO_EXT_PAT;
 
 -- catalog, catalog_uri, scope, oauth_token_uri for the consumer.

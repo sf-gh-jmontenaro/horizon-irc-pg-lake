@@ -6,6 +6,11 @@ cd "$(dirname "$0")/.."
 CONN_ARGS=()
 [[ -n "${SNOW_CONNECTION:-}" ]] && CONN_ARGS=(-c "$SNOW_CONNECTION")
 
+# Revoke any existing token so the ADD PAT below returns a new secret. Fails harmlessly
+# ("not found" / consumer doesn't exist yet) on a first run.
+snow sql "${CONN_ARGS[@]}" -q "USE ROLE ACCOUNTADMIN;
+  ALTER EXTERNAL CONSUMER IF EXISTS IRC_DEMO_EXT_CONSUMER REMOVE PAT IRC_DEMO_EXT_PAT" >/dev/null 2>&1 || true
+
 OUT=$(snow sql "${CONN_ARGS[@]}" --format json -f snowflake/04_open_sharing.sql)
 
 printf '%s' "$OUT" | python3 -c '

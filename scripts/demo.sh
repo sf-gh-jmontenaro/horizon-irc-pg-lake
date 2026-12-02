@@ -9,7 +9,8 @@ pause "1. Provider: create Snowflake-managed Iceberg tables"
 "${SNOW[@]}" -f snowflake/01_setup.sql
 
 pause "2. Onboard a consumer (role + service user + PAT)"
-[[ -f .env ]] && grep -q HORIZON_PAT .env || bash scripts/create_pat.sh
+# Re-onboard if the stored token is missing or no longer valid (e.g. after teardown).
+bash scripts/check_token.sh horizon || bash scripts/create_pat.sh
 
 pause "3. Start the client's local Postgres + pg_lake"
 docker compose -f docker/docker-compose.yml up -d --wait
@@ -27,7 +28,9 @@ pause "7. Consumer sees it on the next query"
 bash scripts/psql.sh postgres/03_after_updates.sql
 
 pause "8. Open Data Sharing: external consumer + share + listing"
-grep -q ODS_PAT .env || bash scripts/create_open_sharing.sh
+# Always run: step 1 re-creates the tables, and grants to a share don't carry over to
+# replaced tables. Re-running re-grants them and rotates the consumer's PAT.
+bash scripts/create_open_sharing.sh
 
 pause "9. Re-point pg_lake at the listing's catalog as an external consumer"
 bash scripts/psql.sh postgres/04_attach_open_sharing.sql

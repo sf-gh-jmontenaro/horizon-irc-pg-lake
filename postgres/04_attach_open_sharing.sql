@@ -9,6 +9,9 @@ ALTER SYSTEM SET pg_lake_iceberg.rest_catalog_client_secret = :'ods_pat';
 ALTER SYSTEM SET pg_lake_iceberg.rest_catalog_scope = :'ods_scope';    -- session:role:external
 ALTER SYSTEM SET pg_lake_iceberg.rest_catalog_enable_vended_credentials = on;
 SELECT pg_reload_conf();
+-- The reload is asynchronous; a new connection is guaranteed to see the new settings.
+SELECT pg_sleep(1);
+\connect
 
 CREATE SCHEMA IF NOT EXISTS shared_market_data;
 DROP TABLE IF EXISTS shared_market_data.securities, shared_market_data.daily_prices,
